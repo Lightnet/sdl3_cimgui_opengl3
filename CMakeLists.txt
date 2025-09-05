@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(sdl_test)
+project(sdl3_cimgui_opengl3)
 
 # Set output directories
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
@@ -10,6 +10,9 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 # set(CMAKE_C_STANDARD 11)
 # set(CMAKE_C_STANDARD 99)
 # set(CMAKE_C_STANDARD_REQUIRED ON)
+
+# Find OpenGL
+find_package(OpenGL REQUIRED)
 
 # Include FetchContent for downloading dependencies
 include(FetchContent)
@@ -30,19 +33,17 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/cimgui/cimgui.git
     GIT_TAG master 
     # GIT_TAG 1.92.1
+    EXCLUDE_FROM_ALL #this disable build? since customize for sdl3 and opengl.
     GIT_SHALLOW TRUE
     USES_TERMINAL_DOWNLOAD TRUE
 )
 FetchContent_MakeAvailable(cimgui)
 
-# Find OpenGL
-find_package(OpenGL REQUIRED)
-
 #================================================
 # cimgui custom
 #================================================
 
-# Define cimgui sources
+## Define cimgui sources
 set(IMGUI_SOURCES
     ${cimgui_SOURCE_DIR}/cimgui.cpp
     ${cimgui_SOURCE_DIR}/imgui/imgui.cpp
@@ -52,33 +53,30 @@ set(IMGUI_SOURCES
     ${cimgui_SOURCE_DIR}/imgui/imgui_tables.cpp
     ${cimgui_SOURCE_DIR}/imgui/backends/imgui_impl_sdl3.cpp
     ${cimgui_SOURCE_DIR}/imgui/backends/imgui_impl_opengl3.cpp
-    # ${cimgui_SOURCE_DIR}/imgui/backends/imgui_impl_sdlgpu3.cpp # Add this if you have the file
 )
 
-# Build cimgui as a static library with a custom name
+## Build cimgui as a static library with a custom name
 add_library(custom_cimgui STATIC ${IMGUI_SOURCES})
 
-# Set include directories for custom_cimgui
+## Set include directories for custom_cimgui
 target_include_directories(custom_cimgui PUBLIC
-    ${cimgui_SOURCE_DIR}
-    ${cimgui_SOURCE_DIR}/imgui
-    ${SDL3_SOURCE_DIR}/include
+    ${cimgui_SOURCE_DIR}                    # cimgui
+    ${cimgui_SOURCE_DIR}/imgui              # cimgui/imgui
     ${cimgui_SOURCE_DIR}/imgui/backends     # imgui/backends
+    ${SDL3_SOURCE_DIR}/include              # SDL 3.2
 )
 
-# Set compile definitions for custom_cimgui (no CIMGUI_DEFINE_ENUMS_AND_STRUCTS)
+## Set compile definitions for custom_cimgui (no CIMGUI_DEFINE_ENUMS_AND_STRUCTS)
 target_compile_definitions(custom_cimgui PUBLIC
     IMGUI_DISABLE_OBSOLETE_FUNCTIONS=1
     IMGUI_IMPL_API=extern\ \"C\"
 )
 
-# Link custom_cimgui with GLFW and OpenGL
+## Link custom_cimgui with GLFW and OpenGL
 target_link_libraries(custom_cimgui PUBLIC 
-    # glfw 
     OpenGL::GL 
     SDL3::SDL3
 )
-
 
 #================================================
 # APP
@@ -91,7 +89,7 @@ set(APP_NAME sdl3_test)
 set(SRC_FILES
     # src/main.c
     # Add other .c files here if necessary
-    # ${raylib_cimgui_SOURCE_DIR}/rlcimgui.c
+    
 )
 
 message(STATUS "cimgui_SOURCE_DIR: >> ${cimgui_SOURCE_DIR}")
@@ -100,14 +98,14 @@ message(STATUS "cimgui_SOURCE_DIR: >> ${cimgui_SOURCE_DIR}")
 add_executable(${APP_NAME}
     # src/main.c
     # src/sdl3_window.c
-    # src/sdl3_gpu3.c
     src/sdl3_cimgui.c
     ${SRC_FILES}
 )
 
 # SDL3 
-target_link_libraries(${APP_NAME} PUBLIC SDL3::SDL3)
-target_link_libraries(${APP_NAME} PRIVATE custom_cimgui)
+target_link_libraries(${APP_NAME} PUBLIC SDL3::SDL3) # SDL 3.2.22
+target_link_libraries(${APP_NAME} PRIVATE custom_cimgui) # custom cimgui
+# target_link_libraries(${APP_NAME} PRIVATE cimgui) # does not work. need to config to work.
 
 # Include directories
 target_include_directories(${APP_NAME} PUBLIC
@@ -115,18 +113,18 @@ target_include_directories(${APP_NAME} PUBLIC
     ${cimgui_SOURCE_DIR}                    # cimgui
     ${cimgui_SOURCE_DIR}/imgui              # imgui
     ${cimgui_SOURCE_DIR}/imgui/backends     # imgui/backends
-    ${SDL3_SOURCE_DIR}/include
+    ${SDL3_SOURCE_DIR}/include              # SDL 3.2.22
 )
 
+# for c #define
 target_compile_definitions(
 	${APP_NAME}
 	PUBLIC
-    CIMGUI_DISABLE_OBSOLETE_FUNCTIONS=1
+    #CIMGUI_DISABLE_OBSOLETE_FUNCTIONS=1
 	CIMGUI_DEFINE_ENUMS_AND_STRUCTS=1
 	CIMGUI_USE_SDL3=1
 	CIMGUI_USE_OPENGL3=1
 )
-
 
 # Platform-specific settings for Windows (MinGW/MSYS2)
 if (WIN32)
